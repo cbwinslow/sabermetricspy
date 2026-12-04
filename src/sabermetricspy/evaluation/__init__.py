@@ -422,11 +422,120 @@ def diebold_mariano_test(
     )
 
 
+class PairedBootstrapResult(BaseModel):
+    """Loss difference between two forecasts with a paired cluster bootstrap interval."""
+
+    model_config = ConfigDict(frozen=True)
+
+    loss: str
+    loss_a: float
+    loss_b: float
+    difference: float
+    std_err: float
+    ci_lower: float
+    ci_upper: float
+    confidence_level: float
+    n_obs: int
+    n_clusters: int
+    n_resamples: int
+    seed: int
+    draws: tuple[float, ...]
+
+
+@profiled(category="evaluation")
+def paired_cluster_bootstrap(
+    df: Any,
+    actual_col: str,
+    forecast_a_col: str,
+    forecast_b_col: str,
+    *,
+    cluster_col: str,
+    loss: Literal["mse", "rmse", "mae", "log_loss"] = "mse",
+    weight_col: str | None = None,
+    n_resamples: int = 1000,
+    confidence_level: float = 0.95,
+    seed: int = 42,
+) -> PairedBootstrapResult:
+    """Compare two forecasts of the same rows by resampling whole clusters (pairs cluster bootstrap).
+
+    `difference = loss(a) - loss(b)`, so a positive value means forecast A has the larger loss (the sign convention of
+    `diebold_mariano_test`). Rows that share a value of `cluster_col` (a player, a game date) are drawn together with
+    replacement, and both forecasts are scored on the same drawn rows (Efron and Tibshirani 1993; Cameron, Gelbach and
+    Miller 2008). The interval is the percentile interval of the resampled differences. `loss="mse"` on probability
+    forecasts of 0/1 outcomes is the Brier score; `"log_loss"` clips as `log_loss` does. Pass a column of unique row
+    ids to resample single rows. Raises `ValueError` for invalid input or fewer than two clusters.
+    """
+    if loss not in ("mse", "rmse", "mae", "log_loss"):
+        raise ValueError("loss must be 'mse', 'rmse', 'mae' or 'log_loss'.")
+    if n_resamples < 2:
+        raise ValueError("n_resamples must be at least 2.")
+    if not 0.0 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0 and 1.")
+
+    read = _probabilities if loss == "log_loss" else _pair
+    fa, actual, w = read(df, forecast_a_col, actual_col, weight_col)
+    fb, _, _ = read(df, forecast_b_col, actual_col, weight_col)
+
+    def row_loss(f: np.ndarray) -> np.ndarray:
+        if loss == "mae":
+            return np.abs(f - actual)
+        if loss == "log_loss":
+            q = np.clip(f, LOG_LOSS_EPSILON, 1.0 - LOG_LOSS_EPSILON)
+            return -(actual * np.log(q) + (1.0 - actual) * np.log(1.0 - q))
+        return (f - actual) ** 2
+
+    ids = nw.from_native(df, eager_only=True)[cluster_col]
+    if ids.null_count() > 0:
+        raise ValueError(f"Column '{cluster_col}' contains null values.")
+    clusters, member = np.unique(ids.to_numpy(), return_inverse=True)
+    n_clusters = len(clusters)
+    if n_clusters < 2:
+        raise ValueError("Need at least two clusters.")
+
+    # Sum within each cluster once; a resample is then a weighted sum of these totals.
+    total_w = np.bincount(member, weights=w, minlength=n_clusters)
+    if np.any(total_w <= 0):
+        raise ValueError("Every cluster needs a positive total weight.")
+    total_a = np.bincount(member, weights=w * row_loss(fa), minlength=n_clusters)
+    total_b = np.bincount(member, weights=w * row_loss(fb), minlength=n_clusters)
+
+    def score(counts: np.ndarray) -> tuple[float, float]:
+        denom = float(counts @ total_w)
+        a, b = float(counts @ total_a) / denom, float(counts @ total_b) / denom
+        return (math.sqrt(a), math.sqrt(b)) if loss == "rmse" else (a, b)
+
+    loss_a, loss_b = score(np.ones(n_clusters))
+    rng = np.random.default_rng(seed)
+    draws = np.empty(n_resamples)
+    for i in range(n_resamples):
+        counts = np.bincount(rng.integers(0, n_clusters, n_clusters), minlength=n_clusters)
+        a, b = score(counts)
+        draws[i] = a - b
+    tail = 100.0 * (1.0 - confidence_level) / 2.0
+    lower, upper = np.percentile(draws, [tail, 100.0 - tail])
+    return PairedBootstrapResult(
+        loss=loss,
+        loss_a=loss_a,
+        loss_b=loss_b,
+        difference=loss_a - loss_b,
+        std_err=float(np.std(draws, ddof=1)),
+        ci_lower=float(lower),
+        ci_upper=float(upper),
+        confidence_level=confidence_level,
+        n_obs=int(actual.size),
+        n_clusters=n_clusters,
+        n_resamples=n_resamples,
+        seed=seed,
+        draws=tuple(draws.tolist()),
+    )
+
+
 __all__ = [
     "LOG_LOSS_EPSILON",
     "CalibrationBin",
     "CalibrationResults",
     "DieboldMarianoResult",
+    "PairedBootstrapResult",
     "bias",
     "brier_score",
     "brier_skill_score",
@@ -437,6 +546,7 @@ __all__ = [
     "mae",
     "maximum_calibration_error",
     "mse",
+    "paired_cluster_bootstrap",
     "ranked_probability_score",
     "rmse",
 ]

@@ -597,6 +597,23 @@ def _ensure_builtin_benchmarks() -> None:
         )
         return diebold_mariano_test(df, "y", "a", "b", horizon=3)
 
+    @register_benchmark(
+        name="evaluation.paired_cluster_bootstrap", category="evaluation", default_rows=100_000
+    )
+    def _bench_paired_boot(rows: int = 100_000) -> Any:
+        from sabermetricspy.evaluation import paired_cluster_bootstrap
+
+        idx = pl.int_range(0, rows, eager=True)
+        df = pl.DataFrame(
+            {
+                "y": (idx % 10).cast(pl.Float64),
+                "a": (idx % 10 + idx % 3).cast(pl.Float64),
+                "b": (idx % 10 + idx % 5).cast(pl.Float64),
+                "g": idx % 500,
+            }
+        )
+        return paired_cluster_bootstrap(df, "y", "a", "b", cluster_col="g", loss="rmse")
+
     @register_benchmark(name="models.glicko2_update", category="models", default_rows=2_000)
     def _bench_glicko2(rows: int = 2_000) -> Any:
         from sabermetricspy.models.glicko2 import glicko2_update

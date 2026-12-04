@@ -793,6 +793,11 @@ models:
     evidence: golden
     source_url: https://doi.org/10.1080/01621459.1975.10479864
     note: 'Efron and Morris (1975, JASA 70:311-319): the arcsine variance-stabilising transform x = sqrt(n) arcsin(2y - 1) followed by the James-Stein rule delta_i = xbar + (1 - (k - 3)/V)(x_i - xbar), transformed back. Reproduces all 18 printed retransformed estimates of their 1970 first-45-at-bat data (Clemente .290 ... Alvis .239), the shrinkage constants (k-3)/V = .791 and c = .209, and the total squared errors 17.56 (MLE) and 5.01 (Stein) on the transformed scale, efficiency 3.50, Stein closer for 15 of 18 (tests/golden/efron_morris_james_stein.yaml). The paper prints Xbar = -3.275 and an intercept of -2.59, which contradict its own Table 1 (column mean -3.317, the value Table 2 actually needs); the tests use -3.317. Requires equal trials for every player; raises ValueError when V <= k - 3 because the paper prints no positive-part rule. Not the same estimator as EmpiricalBayesShrinker (Beta-binomial).'
+  evaluation.paired_cluster_bootstrap:
+    status: matches
+    evidence: primary
+    source_url: https://doi.org/10.1162/rest.90.3.414
+    note: 'Pairs cluster bootstrap (resample whole clusters with replacement; Cameron, Gelbach and Miller 2008) of the difference in loss between two forecasts of the same rows, with the percentile interval (Efron and Tibshirani 1993). The sources are cited for the method and no printed numeric example was reproduced. Tests (tests/test_paired_cluster_bootstrap.py) compare every resample and the interval with scipy.stats.bootstrap run over cluster indices with the same seed, and with a direct implementation that repeats the rows of each drawn cluster. The percentile interval makes no small-sample correction and is unreliable with few clusters.'
   evaluation.ranked_probability_score:
     status: matches
     evidence: golden

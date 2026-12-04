@@ -142,6 +142,7 @@ not been recomputed. What each addition is confirmed against:
 | `glicko2_update` | every printed value of Glickman's worked example (author's own example; no baseball use found) | `golden` |
 | `expected_calibration_error`, `maximum_calibration_error` | none: the papers print no numeric example; tests are hand arithmetic and library-computed rows | `primary` |
 | `diebold_mariano_test` | none printed; hand arithmetic and statsmodels 0.15.0 output agree to about 1e-15; the Harvey-Leybourne-Newbold correction is not applied | `primary` |
+| `paired_cluster_bootstrap` | none printed; `scipy.stats.bootstrap` over cluster indices with the same seed agrees to 1e-12 (resamples, interval, standard error) | `primary` |
 
 Not added, and why (details in the research notes): Brown (2008) shrinkage (24 of 59 printed cells unexplained), XRB,
 calibration slope and Hosmer-Lemeshow, Shin de-vig, Bradley-Terry and Lindsey-based items (papers not obtained).
