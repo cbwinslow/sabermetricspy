@@ -368,47 +368,19 @@ class SourceTranslator(BaseModel):
                     nw.when(has_ev).then(1).otherwise(0).alias("eff_velo_count"),
                 ]
             )
+        # Approach angles are built after the other columns, because the arctangent needs intermediate steps.
+        angles: dict[str, tuple[str, str]] = {}
         if {"vy0", "vz0", "ay", "az"}.issubset(cols_now) and "vaa_sum" not in cols_now:
-            vy0 = nw.col("vy0").cast(nw.Float64)
-            vz0 = nw.col("vz0").cast(nw.Float64)
-            ay = nw.col("ay").cast(nw.Float64)
-            az = nw.col("az").cast(nw.Float64)
-            has_kin = (~vy0.is_null()) & (~vz0.is_null()) & (~ay.is_null()) & (~az.is_null())
-            # 9-parameter kinematics from y0 = 50.0 ft to home plate front y_f = 1.417 ft (delta_y = -48.583 ft)
-            vy_f = -((vy0 * vy0 - 97.166 * ay) ** 0.5)
-            t_flight = safe_div(vy_f - vy0, ay)
-            vz_f = vz0 + az * t_flight
-            # u = vz_f / (-vy_f); VAA (deg) = arctan(u) * (180 / pi) via 5th-order Taylor series (error < 0.0001 deg)
-            u = safe_div(vz_f, -vy_f)
-            atan_u = u - (u**3.0) / 3.0 + (u**5.0) / 5.0
-            vaa_deg = atan_u * 57.29577951308232
-            post_exprs.extend(
-                [
-                    nw.when(has_kin).then(vaa_deg).otherwise(0.0).alias("vaa_sum"),
-                    nw.when(has_kin).then(1).otherwise(0).alias("vaa_count"),
-                ]
-            )
-
+            angles["vaa"] = ("vz0", "az")
         if {"vx0", "vy0", "ax", "ay"}.issubset(cols_now) and "haa_sum" not in cols_now:
-            # Chamberlain (2023): HAA = -arctan(vx_f / vy_f); same flight time and 5th-order arctan as VAA above.
-            vx0 = nw.col("vx0").cast(nw.Float64)
-            ax = nw.col("ax").cast(nw.Float64)
-            vy0 = nw.col("vy0").cast(nw.Float64)
-            ay = nw.col("ay").cast(nw.Float64)
-            has_h = (~vx0.is_null()) & (~ax.is_null()) & (~vy0.is_null()) & (~ay.is_null())
-            vy_f = -((vy0 * vy0 - 97.166 * ay) ** 0.5)
-            vx_f = vx0 + ax * safe_div(vy_f - vy0, ay)
-            u = safe_div(vx_f, -vy_f)
-            haa_deg = (u - (u**3.0) / 3.0 + (u**5.0) / 5.0) * 57.29577951308232
-            post_exprs.extend(
-                [
-                    nw.when(has_h).then(haa_deg).otherwise(0.0).alias("haa_sum"),
-                    nw.when(has_h).then(1).otherwise(0).alias("haa_count"),
-                ]
-            )
+            # Chamberlain (2023): HAA = -arctan(vx_f / vy_f).
+            angles["haa"] = ("vx0", "ax")
 
         if post_exprs:
             nw_df = nw_df.with_columns(*post_exprs)
+
+        for name, (v0_col, a_col) in angles.items():
+            nw_df = _with_approach_angle(nw_df, name, v0_col, a_col)
 
         # Derive PA if ab and bb exist and pa is still missing
         cols_final = set(nw_df.columns)
@@ -427,6 +399,47 @@ class SourceTranslator(BaseModel):
         nw_df = nw.from_native(df)
         out_nw = self.transform_nw(nw_df)
         return nw.to_native(out_nw)
+
+
+# Times the argument is halved before the series; four leaves |t| <= tan(90/16 degrees) = 0.0985 for any input.
+_ATAN_HALVINGS = 4
+
+
+def _with_approach_angle(nw_df: Any, name: str, v0_col: str, a_col: str) -> Any:
+    """Attach `<name>_sum` (degrees) and `<name>_count` for the angle at the front of the plate.
+
+    From y0 = 50 ft to y = 17/12 ft (nine-parameter flight): vy_f = -sqrt(vy0^2 - 2 ay dy), t = (vy_f - vy0) / ay and
+    angle = arctan((v0 + a t) / -vy_f). narwhals has no arctangent, so the argument is reduced with the identity
+    arctan(u) = 2 arctan(u / (1 + sqrt(1 + u^2))) and a fifth-order series is applied to the small remainder; the error
+    is below 0.00002 degrees at any angle. Each step is its own column so the expression does not grow exponentially.
+    A row with a missing vector, ay = 0 or a ball that never reaches the plate is not counted.
+    """
+    vy0, ay = nw.col("vy0").cast(nw.Float64), nw.col("ay").cast(nw.Float64)
+    v0, a = nw.col(v0_col).cast(nw.Float64), nw.col(a_col).cast(nw.Float64)
+    radicand = vy0 * vy0 - 97.166 * ay
+    solvable = (
+        ~vy0.is_null()
+        & ~ay.is_null()
+        & ~v0.is_null()
+        & ~a.is_null()
+        & (ay != 0.0)
+        & (radicand > 0.0)
+    )
+    vy_f = -(radicand**0.5)
+    v_f = v0 + a * safe_div(vy_f - vy0, ay)
+    tmp = f"_{name}_u"
+    nw_df = nw_df.with_columns(
+        nw.when(solvable).then(safe_div(v_f, -vy_f)).otherwise(0.0).alias(tmp)
+    )
+    u = nw.col(tmp)
+    for _ in range(_ATAN_HALVINGS):
+        nw_df = nw_df.with_columns((u / (1.0 + (1.0 + u * u) ** 0.5)).alias(tmp))
+    series = u - (u**3.0) / 3.0 + (u**5.0) / 5.0
+    degrees = series * (2.0**_ATAN_HALVINGS * 57.29577951308232)
+    return nw_df.with_columns(
+        nw.when(solvable).then(degrees).otherwise(0.0).alias(f"{name}_sum"),
+        nw.when(solvable).then(1).otherwise(0).alias(f"{name}_count"),
+    ).drop(tmp)
 
 
 @lru_cache(maxsize=1)

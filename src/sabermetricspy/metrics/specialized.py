@@ -999,7 +999,7 @@ def calc_effective_velo(ctx: EvalContext) -> nw.Expr:
         kind=ImplKind.DETERMINISTIC,
         required_columns=("vaa_sum", "vaa_count"),
         direction=Direction.HIGHER_IS_BETTER,
-        formula_latex=r"VAA = -\arctan\left(\frac{v_{zf}}{-v_{yf}}\right) \times \frac{180}{\pi}",
+        formula_latex=r"VAA = \arctan\left(\frac{v_{zf}}{-v_{yf}}\right) \times \frac{180}{\pi}",
         citation="Nathan, A. M. (2012) & Chamberlain, A. (2020) FanGraphs Vertical Approach Angle",
         description="Mean Vertical Approach Angle (degrees) of the pitch as it crosses the front of home plate (y = 1.417 ft).",
     )
