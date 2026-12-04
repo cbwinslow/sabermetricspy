@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 - Statcast preset VAA and HAA: the fifth-order series was applied to the raw ratio and failed at steep angles (-69 degrees came out as -1,240); the argument is now reduced first. Rows whose flight cannot be solved are no longer counted. The VAA formula string had the wrong sign (ADR-0082).
 
 ### Added
+- `value.pythag.fit_pythag_exponent` and `PythagFit`: least-squares Pythagenpat power or fixed Pythagorean exponent from past team seasons, on a grid that widens until the best value is inside (ADR-0084).
 - `value.park.park_split_factors`, `lagged_park_factors` and `shrink_to_neutral`: team-season home and road totals with raw factors from game rows, an earlier-seasons-only weighted average, and shrinkage toward neutral (ADR-0083).
 - `elo_expected_score`, `elo_update`, `elo_game_ratings` and `EloGameRatings` (logistic Elo with optional home advantage, season pull and caller-supplied update weight) (ADR-0080).
 - `evaluation.paired_cluster_bootstrap` and `PairedBootstrapResult`: loss difference between two forecasts with a percentile interval from resampling whole clusters (ADR-0081).

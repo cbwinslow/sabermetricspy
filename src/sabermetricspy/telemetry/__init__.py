@@ -363,6 +363,7 @@ def _ensure_builtin_benchmarks() -> None:
     from sabermetricspy.uncertainty import EmpiricalBayesShrinker
     from sabermetricspy.value import WARFramework
     from sabermetricspy.value.park import lagged_park_factors, park_split_factors
+    from sabermetricspy.value.pythag import fit_pythag_exponent
 
     @register_benchmark(name="engine.wide_frame", category="engine", default_rows=100_000)
     def _bench_wide_frame(rows: int = 100_000) -> Any:
@@ -511,6 +512,31 @@ def _ensure_builtin_benchmarks() -> None:
             (pl.col("idx") % 11).alias("runs"),
         )
         return lagged_park_factors(park_split_factors(games, {"runs": ("runs", None)}), ["runs"])
+
+    @register_benchmark(
+        name="valuation.fit_pythag_exponent", category="valuation", default_rows=5_000
+    )
+    def _bench_fit_pythag_exponent(rows: int = 5_000) -> Any:
+        idx = pl.int_range(0, rows, eager=True)
+        teams = (
+            pl.DataFrame({"idx": idx})
+            .select(
+                (600 + pl.col("idx") % 301).cast(pl.Float64).alias("rs"),
+                (600 + (pl.col("idx") * 7) % 301).cast(pl.Float64).alias("ra"),
+                pl.lit(162.0).alias("g"),
+            )
+            .with_columns(
+                (
+                    1.0
+                    / (
+                        1.0
+                        + (pl.col("ra") / pl.col("rs"))
+                        ** (((pl.col("rs") + pl.col("ra")) / pl.col("g")) ** 0.28)
+                    )
+                ).alias("win_pct")
+            )
+        )
+        return fit_pythag_exponent(teams)
 
     @register_benchmark(name="ids.translate_ids", category="ids", default_rows=100_000)
     def _bench_translate_ids(rows: int = 100_000) -> Any:
