@@ -597,6 +597,22 @@ def _ensure_builtin_benchmarks() -> None:
         )
         return diebold_mariano_test(df, "y", "a", "b", horizon=3)
 
+    @register_benchmark(name="models.elo_game_ratings", category="models", default_rows=20_000)
+    def _bench_elo(rows: int = 20_000) -> Any:
+        from sabermetricspy.models.elo import elo_game_ratings
+
+        home = [i % 30 for i in range(rows)]
+        away = [(i % 30 + 1 + i % 28) % 30 for i in range(rows)]
+        return elo_game_ratings(
+            home,
+            away,
+            [float(i % 2) for i in range(rows)],
+            [2 * i for i in range(rows)],
+            [2 * i + 1 for i in range(rows)],
+            k=4.0,
+            home_advantage=24.0,
+        )
+
     @register_benchmark(
         name="evaluation.paired_cluster_bootstrap", category="evaluation", default_rows=100_000
     )

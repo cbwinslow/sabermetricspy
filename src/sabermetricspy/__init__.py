@@ -55,6 +55,13 @@ from sabermetricspy.models import (
     MarkovChainModel,
     MarkovInningResults,
 )
+from sabermetricspy.models.elo import (
+    ELO_SCALE,
+    EloGameRatings,
+    elo_expected_score,
+    elo_game_ratings,
+    elo_update,
+)
 from sabermetricspy.models.glicko2 import (
     GLICKO2_SCALE,
     Glicko2Rating,
@@ -156,6 +163,7 @@ def search_metrics(
 
 
 __all__ = [
+    "ELO_SCALE",
     "GLICKO2_SCALE",
     "POSITIONAL_ADJUSTMENTS_PER_162",
     "REGISTRY",
@@ -171,6 +179,7 @@ __all__ = [
     "ConstantsNotFoundError",
     "CountExpectancyMatrix",
     "Direction",
+    "EloGameRatings",
     "EmpiricalBayesResults",
     "EmpiricalBayesShrinker",
     "EvalContext",
@@ -226,6 +235,9 @@ __all__ = [
     "calculate_suite",
     "count_run_value",
     "describe",
+    "elo_expected_score",
+    "elo_game_ratings",
+    "elo_update",
     "find_players",
     "formula",
     "get_column_aliases",

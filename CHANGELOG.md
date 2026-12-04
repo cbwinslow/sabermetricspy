@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 ## [Unreleased]
 
 ### Added
+- `elo_expected_score`, `elo_update`, `elo_game_ratings` and `EloGameRatings` (logistic Elo with optional home advantage, season pull and caller-supplied update weight) (ADR-0080).
 - `evaluation.paired_cluster_bootstrap` and `PairedBootstrapResult`: loss difference between two forecasts with a percentile interval from resampling whole clusters (ADR-0081).
 - `uncertainty.reliability`: `split_half_reliability`, `spearman_brown`, `stabilization_from_reliability`, `effective_sample_size` (harmonic mean, needed when sample sizes are skewed), `variance_components_n50` and `shrinkage_weight`, for stabilization points and regression to the mean (Carleton 2012 onward; Tango, Lichtman and Dolphin 2007). Tested by simulation with a known stabilization point. No OpenSpec change or ADR yet.
 - `isod` (Isolated Discipline, Bill James / Tom Tango), measuring pure non-hit plate discipline (`OBP - AVG`) (ADR-0078).

@@ -1,0 +1,22 @@
+# Golden fixture: Elo logistic expected score and update.
+# Source (secondary, no licence issue for short numeric facts): Wikipedia, "Elo rating system", sections "Mathematical
+# details" (formula, citing Elo 1986 ch. 8.4) and the five-round worked example; lead paragraph for the 64% / 76% figures.
+# Retrieved 2026-12-03. The example prints each expected score to two decimals, adds those rounded values (2.88; full
+# precision 2.867) and prints the new rating as a whole number.
+entries:
+- id: elo_five_game_example
+  basis: printed
+  source_url: https://en.wikipedia.org/wiki/Elo_rating_system
+  locator: worked example, player rated 1613, K = 32
+  retrieved: '2026-12-03'
+  inputs: {rating: 1613, k: 32, games: [[1609, 0.0], [1477, 0.5], [1388, 1.0], [1586, 1.0], [1720, 0.0]]}
+  published: {expected: [0.51, 0.69, 0.79, 0.54, 0.35], expected_total: 2.88, new_rating: 1601}
+  tolerance: {expected: 0.005, expected_total: 0.005, new_rating: 0.5}
+- id: elo_rating_gap
+  basis: printed
+  source_url: https://en.wikipedia.org/wiki/Elo_rating_system
+  locator: lead paragraph
+  retrieved: '2026-12-03'
+  inputs: {gaps: [0, 100, 200]}
+  published: {expected: [0.50, 0.64, 0.76]}
+  tolerance: {expected: 0.005}

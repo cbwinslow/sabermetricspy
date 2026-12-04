@@ -139,6 +139,7 @@ not been recomputed. What each addition is confirmed against:
 | `calibration_table` bins, `brier_score` | Brier (1950) and Murphy (1973) printed examples (the library values are half of the printed two-class values) | `golden` |
 | `ranked_probability_score` | 60 of 62 printed cells of Epstein's Tables 1 and 2; the paper prints the other two inconsistently | `golden` |
 | `JamesSteinShrinker` | all 18 printed estimates, constants and errors of Efron and Morris (1975) | `golden` |
+| `elo_expected_score`, `elo_update`, `elo_game_ratings` | printed five-game example and the 64% / 76% figures (secondary source, chess; no outside baseball value) | `golden` |
 | `glicko2_update` | every printed value of Glickman's worked example (author's own example; no baseball use found) | `golden` |
 | `expected_calibration_error`, `maximum_calibration_error` | none: the papers print no numeric example; tests are hand arithmetic and library-computed rows | `primary` |
 | `diebold_mariano_test` | none printed; hand arithmetic and statsmodels 0.15.0 output agree to about 1e-15; the Harvey-Leybourne-Newbold correction is not applied | `primary` |

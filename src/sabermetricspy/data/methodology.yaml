@@ -808,6 +808,16 @@ models:
     evidence: primary
     source_url: https://www.sas.upenn.edu/~fdiebold/papers/paper68/pa.dm.pdf
     note: 'Diebold and Mariano (1995, J. Business and Economic Statistics 13:253-263): the loss differential d_t = g(e_a,t) - g(e_b,t), the null E[d_t] = 0 and the statistic mean(d) / sqrt(lrv / T) are quoted from the paper, which prints no numeric example. Tests (tests/golden/diebold_mariano.yaml) are closed-form hand arithmetic and the recorded output of statsmodels 0.15.0 diebold_mariano_test with lags = horizon - 1, which the Bartlett-weight long-run variance used here reproduces to about 1e-15 for horizons 1, 2 and 3. The paper''s uniform lag window can give a non-positive variance (it does on the 12-point test sample at horizon 2), so Bartlett weights are used; for horizon 1 the two coincide. The Harvey-Leybourne-Newbold small-sample correction is not applied: their paper (1997) derives it for the uniform-window estimator. Positive statistic means forecast A has the larger loss; two-sided normal p-value; rows must be in time order.'
+  elo_update:
+    status: matches
+    evidence: golden
+    source_url: https://en.wikipedia.org/wiki/Elo_rating_system
+    note: 'Logistic Elo (base 10, scale 400; Elo 1986 ch. 8.4, as quoted by the source page): expected score and linear update with caller-supplied K. Reproduces the page''s five-game worked example, tests/golden/elo.yaml (expected scores 0.51, 0.69, 0.79, 0.54, 0.35; new rating 1601) and the 64 and 76 percent figures. The source is secondary and the example is chess; home advantage, season pull and update weights are extensions with no outside check (ADR-0080).'
+  elo_game_ratings:
+    status: matches
+    evidence: golden
+    source_url: https://en.wikipedia.org/wiki/Elo_rating_system
+    note: 'Logistic Elo (base 10, scale 400; Elo 1986 ch. 8.4, as quoted by the source page): expected score and linear update with caller-supplied K. Reproduces the page''s five-game worked example, tests/golden/elo.yaml (expected scores 0.51, 0.69, 0.79, 0.54, 0.35; new rating 1601) and the 64 and 76 percent figures. The source is secondary and the example is chess; home advantage, season pull and update weights are extensions with no outside check (ADR-0080).'
   glicko2_update:
     status: matches
     evidence: golden
