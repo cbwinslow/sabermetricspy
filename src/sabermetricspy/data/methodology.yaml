@@ -802,7 +802,7 @@ models:
     status: matches
     evidence: primary
     source_url: https://doi.org/10.1162/rest.90.3.414
-    note: 'Pairs cluster bootstrap (resample whole clusters with replacement; Cameron, Gelbach and Miller 2008) of the difference in loss between two forecasts of the same rows, with the percentile interval (Efron and Tibshirani 1993). The sources are cited for the method and no printed numeric example was reproduced. Tests (tests/test_paired_cluster_bootstrap.py) compare every resample and the interval with scipy.stats.bootstrap run over cluster indices with the same seed, and with a direct implementation that repeats the rows of each drawn cluster. The percentile interval makes no small-sample correction and is unreliable with few clusters.'
+    note: 'Pairs cluster bootstrap (resample whole clusters with replacement; Cameron, Gelbach and Miller 2008) of the difference in loss between two forecasts of the same rows, with the percentile interval (Efron and Tibshirani 1993). The sources are cited for the method and no printed numeric example was reproduced. Tests (tests/test_paired_cluster_bootstrap.py) compare every resample and the interval with scipy.stats.bootstrap run over cluster indices with the same seed, and with a direct implementation that repeats the rows of each drawn cluster. The percentile interval makes no small-sample correction and is unreliable with few clusters. The result''s minimum_detectable_effect is (z(1 - alpha/2) + z(power)) times the bootstrap standard error (Bloom 1995, Evaluation Review 19:547-556; about 2.8 at the defaults), a normal approximation checked by simulation, not against a printed example (ADR-0085).'
   evaluation.ranked_probability_score:
     status: matches
     evidence: golden

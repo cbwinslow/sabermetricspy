@@ -441,6 +441,19 @@ class PairedBootstrapResult(BaseModel):
     seed: int
     draws: tuple[float, ...]
 
+    def minimum_detectable_effect(self, *, alpha: float = 0.05, power: float = 0.8) -> float:
+        """Smallest true loss difference a comparison with this standard error would usually detect.
+
+        `(z(1 - alpha / 2) + z(power)) * std_err` for a two-sided test at level `alpha` (Bloom 1995); about
+        2.8 standard errors at the defaults. It is a normal approximation that depends on the design (rows and
+        clusters, `n_obs` and `n_clusters`), not on whether this difference was significant.
+        """
+        if not 0.0 < alpha < 1.0:
+            raise ValueError("alpha must be between 0 and 1.")
+        if not alpha / 2.0 < power < 1.0:
+            raise ValueError("power must be above alpha / 2 and below 1.")
+        return float((norm.ppf(1.0 - alpha / 2.0) + norm.ppf(power)) * self.std_err)
+
 
 @profiled(category="evaluation")
 def paired_cluster_bootstrap(
