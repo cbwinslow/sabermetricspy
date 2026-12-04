@@ -13,6 +13,21 @@ import polars as pl
 import yaml
 from narwhals.typing import IntoFrame
 
+from sabermetricspy.types.enums import Stat
+
+# Columns that hold counts. `normalize_columns` stores their integer types as 64-bit (ADR-0086).
+COUNT_COLUMNS = frozenset(stat.value for stat in Stat) | {
+    "base_advance_opps",
+    "bases_advanced",
+    "g_home",
+    "game_wpa",
+    "inn_outs_fld",
+    "is_reliever",
+    "start_outs",
+    "tc",
+    "wgdp",
+}
+
 
 def to_polars_df(df: IntoFrame) -> pl.DataFrame:
     """Convert any Narwhals-compatible frame into a Polars DataFrame."""
@@ -203,6 +218,21 @@ def ip_expr_to_outs(col_name: str = "ip") -> nw.Expr:
     return whole_innings * 3 + partial_outs
 
 
+def _widen_counts(
+    nw_df: nw.DataFrame[Any] | nw.LazyFrame[Any],
+) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
+    """Store every integer column in `COUNT_COLUMNS` as a signed 64-bit integer; leave all other columns alone."""
+    schema = nw_df.collect_schema()
+    narrow = [
+        name
+        for name, dtype in schema.items()
+        if name in COUNT_COLUMNS and dtype.is_integer() and dtype != nw.Int64
+    ]
+    if not narrow:
+        return nw_df
+    return nw_df.with_columns(nw.col(*narrow).cast(nw.Int64))
+
+
 def normalize_columns(
     nw_df: nw.DataFrame[Any] | nw.LazyFrame[Any],
     column_map: Mapping[str, str] | None = None,
@@ -212,6 +242,7 @@ def normalize_columns(
     Uses the dynamic YAML-backed `COLUMN_ALIAS_REGISTRY` plus any caller-provided `column_map`.
     Also automatically derives `outs` from `ip`, `b1` (singles), `ubb` (unintentional walks),
     `pa` (plate appearances), `bbe` (batted ball events), and `contacts` when their components exist.
+    Integer count columns (`COUNT_COLUMNS`) come back as 64-bit.
     """
     existing_cols = list(nw_df.columns)
     rename_dict: dict[str, str] = {}
@@ -239,6 +270,9 @@ def normalize_columns(
 
     if rename_dict:
         nw_df = nw_df.rename(rename_dict)
+
+    # Before anything is added or multiplied: 8, 16, 32 and unsigned integers overflow or wrap without an error
+    nw_df = _widen_counts(nw_df)
 
     cols_after = set(nw_df.columns)
     derived_exprs: list[nw.Expr] = []

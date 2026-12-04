@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 - `PairedBootstrapResult.minimum_detectable_effect`: the smallest loss difference the comparison would usually detect, with `alpha` and `power` as inputs (ADR-0085).
 
 ### Fixed
+- Metrics no longer overflow or wrap on 8, 16, 32 or unsigned integer counts (basic Runs Created gave 4.1 instead of 826 on 16-bit counts, with no error). Integer count columns now come back as 64-bit (ADR-0086).
 - Statcast preset VAA and HAA: the fifth-order series was applied to the raw ratio and failed at steep angles (-69 degrees came out as -1,240); the argument is now reduced first. Rows whose flight cannot be solved are no longer counted. The VAA formula string had the wrong sign (ADR-0082).
 
 ### Added
