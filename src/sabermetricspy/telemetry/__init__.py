@@ -362,6 +362,7 @@ def _ensure_builtin_benchmarks() -> None:
     from sabermetricspy.types.enums import Metric, MetricSuite
     from sabermetricspy.uncertainty import EmpiricalBayesShrinker
     from sabermetricspy.value import WARFramework
+    from sabermetricspy.value.park import lagged_park_factors, park_split_factors
 
     @register_benchmark(name="engine.wide_frame", category="engine", default_rows=100_000)
     def _bench_wide_frame(rows: int = 100_000) -> Any:
@@ -496,6 +497,20 @@ def _ensure_builtin_benchmarks() -> None:
             (pl.col("idx") % 5 == 0).cast(pl.Int64).alias("runs_on_play"),
         )
         return MarkovChainModel().fit_transitions(df).results
+
+    @register_benchmark(
+        name="valuation.park_split_factors", category="valuation", default_rows=50_000
+    )
+    def _bench_park_split_factors(rows: int = 50_000) -> Any:
+        idx = pl.int_range(0, rows, eager=True)
+        games = pl.DataFrame({"idx": idx}).select(
+            (pl.col("idx") // 2430 + 2000).alias("season"),
+            (pl.col("idx") % 30).cast(pl.Utf8).alias("home_team"),
+            ((pl.col("idx") * 7 + 1) % 30).cast(pl.Utf8).alias("visiting_team"),
+            (pl.col("idx") % 30).cast(pl.Utf8).alias("park_id"),
+            (pl.col("idx") % 11).alias("runs"),
+        )
+        return lagged_park_factors(park_split_factors(games, {"runs": ("runs", None)}), ["runs"])
 
     @register_benchmark(name="ids.translate_ids", category="ids", default_rows=100_000)
     def _bench_translate_ids(rows: int = 100_000) -> Any:
