@@ -1,0 +1,8 @@
+# Used by pre-commit.ci and `pre-commit run`. Same ruff version as uv.lock; CI runs the full checks.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.1
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
