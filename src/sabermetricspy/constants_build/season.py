@@ -182,8 +182,15 @@ def summarize_season(
     `BuildError` when the event files and the game log disagree about the games played or about the runs scored.
     """
     log_ids = set(games["game_id"].to_list())
-    in_log = events.filter(pl.col("GAME_ID").is_in(log_ids))
-    seen = set(in_log["GAME_ID"].unique().to_list())
+    event_ids = set(events["GAME_ID"].unique().to_list())
+    extra = event_ids - log_ids
+    if extra:
+        raise BuildError(
+            f"{season}: {len(extra)} games in the event files are not in the game log "
+            f"(for example {sorted(extra)[:3]})."
+        )
+    in_log = events
+    seen = event_ids
     if seen != log_ids:
         raise BuildError(
             f"{season}: {len(log_ids - seen)} of {len(log_ids)} game-log games have no events "

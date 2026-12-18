@@ -17,10 +17,13 @@ here are derived from it: keep that notice with them (it is in each file's heade
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
+import os
 import tempfile
-from collections.abc import Callable, Sequence
+import time
+from collections.abc import Callable, Generator, Sequence
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -177,6 +180,39 @@ def _assemble(directory: Path, built: dict[int, dict[str, Any]]) -> list[str]:
     return written
 
 
+@contextlib.contextmanager
+def _publish_lock(work: Path, *, wait_s: float = 600.0, stale_s: float = 3600.0) -> Generator[None]:
+    """Hold an exclusive lock on `work` while season records are saved and the cache files are written.
+
+    The lock is a file created with `O_EXCL` (atomic on every system). A lock older than `stale_s` seconds is taken
+    to be left by a crashed build and is removed; waiting longer than `wait_s` raises `BuildError`.
+    """
+    lock = work / ".lock"
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode("ascii"))
+            os.close(fd)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > stale_s:
+                    lock.unlink(missing_ok=True)
+                    continue
+            except FileNotFoundError:
+                continue
+            if time.monotonic() > deadline:
+                raise BuildError(
+                    f"Another build is using {work}. If none is running, delete {lock} and try again."
+                ) from None
+            time.sleep(0.2)
+    try:
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
 def _published(season: int, ref: str) -> bool:
     return fetch_optional(MIRROR_URL.format(ref=ref) + f"seasons/{season}/TEAM{season}") is not None
 
@@ -220,7 +256,9 @@ def build_constants(
         last = through
         if last is None:
             today = datetime.date.today().year
-            last = next((y for y in (today, today - 1) if is_published(y, ref)), None)
+            last = next(
+                (y for y in range(today, EARLIEST_SEASON - 1, -1) if is_published(y, ref)), None
+            )
         if last is None:
             raise BuildError("Could not find a published season on the Retrosheet mirror.")
         first = first_season if first_season is not None else last - DEFAULT_SPAN + 1
@@ -257,14 +295,19 @@ def build_constants(
             "league_war": result.league_war,
             "park": result.park,
             "provenance": _provenance(raw, ref),
+            "notice": RETROSHEET_NOTICE,
         }
-        _write_atomic(work / f"season-{season}.json", json.dumps(record, indent=1))
-        held[season] = record
+        with _publish_lock(work):
+            _write_atomic(work / f"season-{season}.json", json.dumps(record, indent=1))
         built.append(season)
         if result.notes:
             notes[season] = list(result.notes)
 
-    files = _assemble(dest, held) if built and held else []
+    # Publish from what is on disk, under the lock, so two builds into one folder keep each other's seasons and a
+    # retry repairs files a failed write left missing or stale.
+    with _publish_lock(work):
+        held = _load_built(work)
+        files = _assemble(dest, held) if held else []
     if use:
         use_constants(dest)
     return BuildReport(

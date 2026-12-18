@@ -40,7 +40,7 @@ versions (ADR-0066: outside values for tests and this page only). Gaps are the b
 Status: the league constants and park factors **match** within the stated gaps; the wOBA weights are **approximate**
 (the published method, but FanGraphs' run-expectancy details are not public). On four made-up 2024 batter lines the built
 weights moved wOBA by at most 0.002 and wRC+ by 0.1 to 2.9 points. The opt-in test `tests/test_build_real_2016.py`
-(run in CI) repeats the 2016 comparison with the tolerances above. Not built, and why: SIERA constant (no published
+(run in CI) repeats the 2016 comparison. CI enforces the buffered, per-field tolerances written in that test (each a little wider than the gap measured here), not the bounds in the table above; the table is the measured result. Not built, and why: SIERA constant (no published
 derivation), `pitcher_war.yaml`, HR per fly ball after 2019, kwERA constant after 2020, seasons before 1990
 (docs/CONSTANTS.md).
 

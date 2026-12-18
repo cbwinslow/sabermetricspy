@@ -24,7 +24,7 @@ Outside values (FanGraphs Guts! and leaderboards, recorded only in tests and her
 | League wOBA, OBP, SLG, K%, BB%, runs per PA, runs per win, cFIP, ERA (MLB, AL, NL), FIP (AL, NL), caught-stealing value, stolen-base runs per opportunity, non-pitcher wRC per PA (MLB, AL, NL), per-league K% and BB% | all within 0.002; most within the published value's rounding (largest: AL ERA +0.0018, ERA +0.0008, cFIP +0.0007, wRC/PA -0.0002) |
 | kwERA constant, 1990 to 2020 (15 seasons measured) | -0.0002 to +0.0008 |
 | HR per fly ball, 2005 and 2010 to 2019 (11 seasons measured) | -0.0047 to -0.0006; from 2020 +0.0143 to +0.0391 (not built) |
-| wOBA scale | -0.023 to +0.039 (up to 3.9%) |
+| wOBA scale | -0.023 to +0.039 (about 3% of 1.2) |
 | wOBA weights: walk, hit by pitch | -0.013 to +0.034 |
 | single, double | -0.011 to +0.005 and -0.030 to +0.022 |
 | triple, home run | -0.055 to +0.092 and -0.044 to +0.031 |

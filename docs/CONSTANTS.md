@@ -25,7 +25,7 @@ deleted after use, each season is built once, and a rerun builds only new season
 | `--rebuild` | build seasons again, for example after a new Retrosheet release |
 | `--ref <commit>` | read a pinned commit of the mirror, so the same numbers come out again |
 | `--keep-raw DIR` | keep the downloaded Retrosheet files |
-| `--jobs N` | processes that parse event files (default: up to 4); from Python on Windows or macOS, call `build_constants` under `if __name__ == "__main__":` or pass `jobs=1` |
+| `--jobs N` | processes that parse event files (default: up to 4); from Python on any system (workers are started with "spawn"), call `build_constants` with `jobs` above 1 under `if __name__ == "__main__":` or pass `jobs=1` |
 
 Use the data under Retrosheet's notice: *The information used here was obtained free of charge from and is copyrighted by
 Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".* The notice is in the header of every file
@@ -56,7 +56,7 @@ optional `retrosheet` extra; sabermetricspy imports it only inside `sabermetrics
 
 **How close they are to published values** is in [VERIFICATION.md](VERIFICATION.md#open-data-constants-adr-0088). In
 short: league totals and rates match FanGraphs within its rounding; park factors differ by about 1 point on average
-(4 at most); wOBA weights differ by up to 0.04 (the scale by up to 4%), which moved wRC+ by 0.1 to 2.9 points on four
+(4 at most); wOBA weights differ by up to 0.09 on the triple weight and up to 0.04 on the others (the scale by up to 0.04), which moved wRC+ by 0.1 to 2.9 points on four
 made-up 2024 batter lines. These are
 not FanGraphs' numbers: FanGraphs does not publish enough of its method to reproduce them exactly.
 
@@ -158,7 +158,7 @@ directory; `woba_fangraphs.yaml`, when you add it, takes precedence over `guts.c
 Park factors, SIERA constants and batted-ball league rates cannot be derived from Lahman. Park factors and HR per fly
 ball (through 2019) come from `sabermetrics constants build` (above) or from FanGraphs; SIERA constants come from
 FanGraphs or your own data. The build does not read Lahman (CC BY-SA 3.0, which the Apache-2.0 package must not
-bundle): it computes the same league totals from the Retrosheet game logs, and they agree with the published values
+bundle): it computes the same league totals from Retrosheet (batting counts, runs and outs from the event files; earned runs from the game logs), and they agree with the published values
 Lahman was checked against in ADR-0067 (VERIFICATION.md).
 
 ## Maintainers

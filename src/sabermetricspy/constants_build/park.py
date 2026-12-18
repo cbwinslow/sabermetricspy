@@ -82,7 +82,7 @@ def season_park_table(rows: pl.DataFrame, c_fip: float) -> pl.DataFrame:
         raise BuildError("park_split_factors did not return a polars frame.")
     fip_home = pl.col("fip_home_num") / pl.col("fip_home_den") * 3.0 + c_fip
     fip_road = pl.col("fip_road_num") / pl.col("fip_road_den") * 3.0 + c_fip
-    return split.with_columns(
+    table = split.with_columns(
         _raw(fip_home, fip_road, pl.col("teams")).alias("fip_factor"),
     ).select(
         "team",
@@ -93,6 +93,13 @@ def season_park_table(rows: pl.DataFrame, c_fip: float) -> pl.DataFrame:
         pl.col("hr_factor").alias("hr"),
         pl.col("fip_factor").alias("fip"),
     )
+    missing = table.filter(pl.any_horizontal(pl.col("runs", "hr", "fip").is_null()))
+    if missing.height:
+        raise BuildError(
+            f"A park factor cannot be computed for {missing['team'].to_list()[:3]}: "
+            "home or road games with no runs, home runs or outs. Use more games."
+        )
+    return table
 
 
 def _regress(composite: float, years: int) -> float:

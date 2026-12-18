@@ -4,6 +4,7 @@ park-factor arithmetic, the cache files and the command line. Nothing here touch
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ import sabermetricspy.constants as consts
 from sabermetricspy import Metric, SeasonContext
 from sabermetricspy.cli import main as cli_main
 from sabermetricspy.constants import get_league_war_constants, use_constants, use_guts
-from sabermetricspy.constants_build import BuildError, build_constants
+from sabermetricspy.constants_build import BuildError, _publish_lock, build_constants  # pyright: ignore[reportPrivateUsage]
 from sabermetricspy.constants_build.park import park_table, season_park_table
 from sabermetricspy.constants_build.season import add_run_values, summarize_season
 from sabermetricspy.constants_build.sources import RawSeason, parse_game_logs
@@ -59,6 +60,16 @@ def test_a_game_log_row_with_the_wrong_field_count_raises(tmp_path: Path) -> Non
     path = tmp_path / "GL2016.TXT"
     path.write_text(",".join(["0"] * 160) + "\n", encoding="utf-8")
     with pytest.raises(BuildError, match="161"):
+        parse_game_logs(path)
+
+
+def test_a_short_record_in_the_middle_of_a_game_log_raises_with_its_line_number(
+    tmp_path: Path,
+) -> None:
+    good = fx.game_log_text().splitlines()[0]
+    path = tmp_path / "GL2016.TXT"
+    path.write_text("\n".join([good, ",".join(["0"] * 160), good]) + "\n", encoding="utf-8")
+    with pytest.raises(BuildError, match="line 2 has 160 fields"):
         parse_game_logs(path)
 
 
@@ -126,6 +137,16 @@ def test_league_war_totals_are_counts(games: pl.DataFrame) -> None:
 def test_a_game_without_events_stops_the_build(games: pl.DataFrame) -> None:
     with pytest.raises(BuildError, match="1 of 2 game-log games have no events"):
         summarize_season(fx.events(drop_game="VIS201604020"), games, fx.SEASON)
+
+
+def test_a_game_in_the_events_but_not_in_the_game_log_stops_the_build(games: pl.DataFrame) -> None:
+    stray = (
+        fx.events()
+        .filter(pl.col("GAME_ID") == "VIS201604020")
+        .with_columns(pl.lit("ZZZ201604030").alias("GAME_ID"))
+    )
+    with pytest.raises(BuildError, match="not in the game log"):
+        summarize_season(pl.concat([fx.events(), stray]), games, fx.SEASON)
 
 
 def test_runs_that_disagree_with_the_game_log_stop_the_build(games: pl.DataFrame) -> None:
@@ -221,6 +242,12 @@ def test_the_window_averages_seasons_in_the_same_park_and_regresses_by_their_num
     assert row["basic_1yr"] == pytest.approx(100 * (1.3 + 1) / 2)
 
 
+def test_a_factor_that_cannot_be_computed_is_an_error_not_a_crash() -> None:
+    rows = _park_rows(5.0, 5.0).with_columns(pl.lit(0).alias("hr"))
+    with pytest.raises(BuildError, match="cannot be computed"):
+        season_park_table(rows, 3.1)
+
+
 def test_an_unknown_team_id_is_an_error() -> None:
     rows = _park_rows(9, 9).with_columns(
         pl.col("home_team").replace({"ATL": "ZZZ"}), pl.col("visiting_team").replace({"ATL": "ZZZ"})
@@ -302,6 +329,45 @@ def test_a_rerun_keeps_built_seasons_and_downloads_nothing(
     assert calls == [2016]
 
 
+def test_a_rerun_repairs_files_a_failed_write_left_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _team_names(monkeypatch)
+    fakes = _fakes(tmp_path, [])
+    first = build_constants(tmp_path / "c", seasons=[fx.SEASON], **fakes)
+    (tmp_path / "c" / "woba_constants.yaml").unlink()
+    again = build_constants(tmp_path / "c", seasons=[fx.SEASON], **fakes)
+    assert again.built == []
+    assert (tmp_path / "c" / "woba_constants.yaml").exists()
+    assert sorted(again.files) == sorted(first.files)
+
+
+def test_the_saved_season_record_carries_the_retrosheet_notice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _team_names(monkeypatch)
+    build_constants(tmp_path / "c", seasons=[fx.SEASON], **_fakes(tmp_path, []))
+    record = json.loads(
+        next((tmp_path / "c").rglob("season-2016.json")).read_text(encoding="utf-8")
+    )
+    assert "Retrosheet" in record["notice"]
+
+
+def test_the_build_lock_excludes_a_second_holder_and_clears_a_stale_lock(tmp_path: Path) -> None:
+    with (
+        _publish_lock(tmp_path),
+        pytest.raises(BuildError, match="Another build"),
+        _publish_lock(tmp_path, wait_s=0.3),
+    ):
+        pass
+    assert not (tmp_path / ".lock").exists()  # released
+    (tmp_path / ".lock").write_text("123", encoding="ascii")
+    os.utime(tmp_path / ".lock", (0, 0))  # left by a crashed build long ago
+    with _publish_lock(tmp_path):
+        pass
+    assert not (tmp_path / ".lock").exists()
+
+
 def test_seasons_before_1990_are_refused(tmp_path: Path) -> None:
     with pytest.raises(BuildError, match="1990"):
         build_constants(tmp_path / "c", seasons=[1985], download=lambda *a, **k: None)
@@ -317,6 +383,16 @@ def test_default_seasons_are_the_latest_five_published(tmp_path: Path) -> None:
     assert asked == [2020, 2021, 2022, 2023, 2024]
     assert report.unavailable == asked
     assert report.files == []
+
+
+def test_the_latest_season_is_found_however_far_back_it_is(tmp_path: Path) -> None:
+    asked: list[int] = []
+
+    def download(season: int, dest: Path, *, ref: str = "official") -> None:
+        asked.append(season)
+
+    build_constants(tmp_path / "c", download=download, published=lambda season, ref: season <= 2024)
+    assert asked == [2020, 2021, 2022, 2023, 2024]
 
 
 def test_wOBA_and_wRC_plus_work_after_one_build(

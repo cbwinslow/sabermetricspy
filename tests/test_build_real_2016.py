@@ -8,7 +8,7 @@ retrosheetpy, which takes several minutes, so it runs only when SABERMETRICSPY_B
 The published numbers below are the FanGraphs Guts! and leaderboard values for 2016, kept here as outside values to compare
 with (ADR-0066); nothing in the package reads them. Each tolerance is a little more than the gap measured on 2026-12-17
 (see docs/VERIFICATION.md), so a change that widens a gap fails here. The wOBA weights are the known exception: FanGraphs does
-not publish enough of its method to match, and the gaps below (up to 0.03 on a weight, 3% on the scale) are what the
+not publish enough of its method to match, and the gaps below (up to 0.09 on the triple weight, 0.04 on the others and on the scale) are what the
 documented method gives.
 """
 
@@ -72,10 +72,12 @@ _FIP_PARK_2016 = {
 def built(tmp_path_factory: pytest.TempPathFactory) -> Any:
     directory: Path = tmp_path_factory.mktemp("constants")
     before = consts._constants_override  # pyright: ignore[reportPrivateUsage]
-    report = build_constants(directory, seasons=[2015, 2016, 2017], use=True)
-    assert report.built == [2015, 2016, 2017]
-    yield sp.get_woba_weights(2016)
-    use_constants(before)
+    try:
+        report = build_constants(directory, seasons=[2015, 2016, 2017], use=True)
+        assert report.built == [2015, 2016, 2017]
+        yield sp.get_woba_weights(2016)
+    finally:
+        use_constants(before)
 
 
 @pytest.mark.parametrize("field", list(_PUBLISHED))

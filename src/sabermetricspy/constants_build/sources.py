@@ -12,7 +12,9 @@ contact Retrosheet at "www.retrosheet.org".
 
 from __future__ import annotations
 
+import csv
 import json
+import multiprocessing
 import os
 import re
 import time
@@ -193,6 +195,12 @@ def parse_game_logs(path: str | Path) -> pl.DataFrame:
     teams, leagues, scores, park id, and each side's batting counts (`vis_ab`, `home_hr`, ...) and individual
     earned runs (`vis_ind_er`). A row with the wrong field count raises `BuildError` rather than being skipped.
     """
+    with Path(path).open(encoding="utf-8", errors="replace", newline="") as handle:
+        for number, record in enumerate(csv.reader(handle), start=1):
+            if len(record) != _GAME_LOG_FIELDS:
+                raise BuildError(
+                    f"{path}: line {number} has {len(record)} fields, expected {_GAME_LOG_FIELDS}."
+                )
     try:
         frame = pl.read_csv(
             path,
@@ -249,7 +257,8 @@ def parse_events(
     """Parse event files into one table of the columns in `EVENT_COLUMNS`, one process per file when `jobs` > 1.
 
     Uses `retrosheetpy` (GPL-3.0-or-later; optional extra `retrosheet`), which is imported here and nowhere else.
-    In a script on Windows or macOS, call it under `if __name__ == "__main__":` or pass `jobs=1`.
+    Workers are started with "spawn" on every system, so a script that calls this with `jobs` above 1 must do so under
+    `if __name__ == "__main__":`; pass `jobs=1` to parse in this process.
     """
     paths = [str(f) for f in files]
     if not paths:
@@ -258,7 +267,10 @@ def parse_events(
     if workers <= 1 or len(paths) == 1:
         frames = [_parse_one(p, season) for p in paths]
     else:
-        with ProcessPoolExecutor(max_workers=min(workers, len(paths))) as pool:
+        # "spawn", not the Linux default "fork": Polars has already started threads in this process, and a forked
+        # child that inherits their locks can hang.
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=min(workers, len(paths)), mp_context=context) as pool:
             frames = list(pool.map(_parse_one, paths, [season] * len(paths)))
     return pl.concat(frames)
 
