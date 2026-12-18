@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-18
+
 ### Added
 - `sabermetrics constants build` and `sabermetricspy.constants_build.build_constants`: the seasonal constants (wOBA weights and scale, league wOBA, runs per PA, runs per win, cFIP, league ERA and FIP, non-pitcher wRC per PA, league rates, stolen-base runs, park factors for runs, home runs and FIP, league totals) computed from Retrosheet event files and game logs, with no FanGraphs value read or shipped. It writes the cache files the library already reads, so wOBA and wRC+ work after one command (ADR-0088, `docs/CONSTANTS.md`).
 - The build stops, rather than publishing partial seasons, when the event files hold a game that is not in the game log or when a game-log record has the wrong field count; two builds into one folder serialize through a lock and keep each other's seasons; a rerun repairs missing or stale cache files from the saved season records; every saved file carries the Retrosheet notice.
