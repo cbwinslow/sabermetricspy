@@ -27,8 +27,11 @@ DEFAULT_SEASON = 2024
 """Season used when neither the caller nor the data names one."""
 
 CONSTANTS_ENV = "SABERMETRICSPY_CONSTANTS"
+WOBA_BUILT_FILE = "woba_constants.yaml"
+"""The wOBA table `sabermetrics constants build` computes from Retrosheet (ADR-0088)."""
 CONSTANTS_FILES: tuple[str, ...] = (
     "woba_fangraphs.yaml",
+    WOBA_BUILT_FILE,
     "park_factors.yaml",
     "park_fip.yaml",
     "pitcher_war.yaml",
@@ -75,7 +78,8 @@ def constants_dir() -> Path:
         return cache
     raise ConstantsNotFoundError(
         "No seasonal constants found. sabermetricspy ships no constants (ADR-0068); fetch them to your own machine "
-        "with `sabermetrics constants update` (or sabermetricspy.fetch.update_constants()), or call "
+        "with `sabermetrics constants build` (open data, computed from Retrosheet; or sabermetricspy.constants_build.build_constants()) "
+        "or `sabermetrics constants update` (FanGraphs tables), or call "
         f"use_constants(path), use_guts(table) or set {CONSTANTS_ENV}. See docs/CONSTANTS.md."
     )
 
@@ -185,9 +189,16 @@ def _load_default_woba_table() -> dict[int, WOBAWeights]:
 
     def build() -> dict[int, WOBAWeights]:
         root = constants_dir()
-        if not (root / "woba_fangraphs.yaml").is_file() and (root / GUTS_FILE).is_file():
+        # Precedence: a table you wrote by hand, then the one `sabermetrics constants build` computes, then Guts!.
+        if (root / "woba_fangraphs.yaml").is_file():
+            name = "woba_fangraphs.yaml"
+        elif (root / WOBA_BUILT_FILE).is_file():
+            name = WOBA_BUILT_FILE
+        elif (root / GUTS_FILE).is_file():
             return load_guts(root / GUTS_FILE)
-        raw = _constants_yaml("woba_fangraphs.yaml")
+        else:
+            name = "woba_fangraphs.yaml"
+        raw = _constants_yaml(name)
         return {
             int(yr): WOBAWeights.model_validate(vals) for yr, vals in raw.get("seasons", {}).items()
         }

@@ -21,6 +21,29 @@ Each item also records how strong its evidence is: `golden` (a test compares it 
 reputable but non-primary description, 7). The 21 `primary`/`secondary` entries have **no outside number reproduced**;
 they are listed under "Research still to do".
 
+## Open-data constants (ADR-0088)
+
+`sabermetrics constants build` computes the seasonal constants from Retrosheet. Measured 2026-12-17 on 21 seasons (1990,
+1995, 2000, 2005 and 2010 to 2026) against the FanGraphs Guts!, leaderboard and park-factor values recorded in earlier
+versions (ADR-0066: outside values for tests and this page only). Gaps are the build minus the published value.
+
+| Constant | Gap |
+|---|---|
+| League wOBA, OBP, SLG, K%, BB%, runs per PA, runs per win, cFIP, ERA (MLB, AL, NL), FIP (AL, NL), caught-stealing value, stolen-base runs per opportunity, non-pitcher wRC per PA (MLB, AL, NL) | within 0.002; most within the published rounding |
+| kwERA constant, 1990 to 2020 | -0.0002 to +0.0008 (not built after 2020) |
+| HR per fly ball, 2005 and 2010 to 2019 | -0.0047 to -0.0006 (not built after 2019; +0.014 to +0.039 from 2020) |
+| wOBA scale | -0.023 to +0.039 |
+| wOBA weights | walk -0.004 to +0.029, hit by pitch -0.013 to +0.034, single -0.011 to +0.005, double -0.030 to +0.022, triple -0.055 to +0.092, home run -0.044 to +0.031 |
+| FIP park factor | mean 0.4 to 1.2 points per season, largest 4.0 |
+| 2024 park factors (`basic_5yr`, `basic_1yr`, `hr_factor`) | mean 0.44, 0.40, 1.46 points |
+
+Status: the league constants and park factors **match** within the stated gaps; the wOBA weights are **approximate**
+(the published method, but FanGraphs' run-expectancy details are not public). On four made-up 2024 batter lines the built
+weights moved wOBA by at most 0.002 and wRC+ by 0.1 to 2.9 points. The opt-in test `tests/test_build_real_2016.py`
+(run in CI) repeats the 2016 comparison. CI enforces the buffered, per-field tolerances written in that test (each a little wider than the gap measured here), not the bounds in the table above; the table is the measured result. Not built, and why: SIERA constant (no published
+derivation), `pitcher_war.yaml`, HR per fly ball after 2019, kwERA constant after 2020, seasons before 1990
+(docs/CONSTANTS.md).
+
 ## Confirmed against outside values
 
 - **Seasonal constants** (wOBA weights, run values, cFIP, league run environment, 1990-2025) equal both the FanGraphs

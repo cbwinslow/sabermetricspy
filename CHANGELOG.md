@@ -4,6 +4,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 
 ## [Unreleased]
 
+### Added
+- `sabermetrics constants build` and `sabermetricspy.constants_build.build_constants`: the seasonal constants (wOBA weights and scale, league wOBA, runs per PA, runs per win, cFIP, league ERA and FIP, non-pitcher wRC per PA, league rates, stolen-base runs, park factors for runs, home runs and FIP, league totals) computed from Retrosheet event files and game logs, with no FanGraphs value read or shipped. It writes the cache files the library already reads, so wOBA and wRC+ work after one command (ADR-0088, `docs/CONSTANTS.md`).
+- The build stops, rather than publishing partial seasons, when the event files hold a game that is not in the game log or when a game-log record has the wrong field count; two builds into one folder serialize through a lock and keep each other's seasons; a rerun repairs missing or stale cache files from the saved season records; every saved file carries the Retrosheet notice.
+- `woba_constants.yaml` is read by the constants loader: `woba_fangraphs.yaml` first, then `woba_constants.yaml`, then `guts.csv`.
+
+### Not built (stated, not approximated)
+- The SIERA constant, `pitcher_war.yaml`, HR per fly ball and league xFIP after 2019 (Retrosheet's batted-ball coding changed in 2020), the kwERA constant after 2020, and any season before 1990.
+
+### Changed
+- The `retrosheet` extra needs `retrosheetpy>=2.1.0`.
+
 ## [2.2.1] - 2026-12-18
 
 ### Fixed

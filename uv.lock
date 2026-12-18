@@ -1704,7 +1704,7 @@ requires-dist = [
     { name = "pyarrow", marker = "extra == 'pyarrow'", specifier = ">=16.0.0" },
     { name = "pydantic", specifier = ">=2.7.0" },
     { name = "pyyaml", specifier = ">=6.0.1" },
-    { name = "retrosheetpy", marker = "extra == 'retrosheet'", specifier = ">=0.1.0" },
+    { name = "retrosheetpy", marker = "extra == 'retrosheet'", specifier = ">=2.1.0" },
     { name = "sabermetricspy", extras = ["pandas", "pyarrow", "duckdb", "retrosheet"], marker = "extra == 'all'" },
     { name = "scipy", specifier = ">=1.13.0" },
 ]
