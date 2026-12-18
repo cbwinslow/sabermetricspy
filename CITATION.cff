@@ -4,7 +4,7 @@ title: "sabermetricspy"
 type: software
 authors:
   - family-names: "Winslow"
-    given-names: "C. B."
+    given-names: "Blaine"
 repository-code: "https://github.com/cbwinslow/sabermetricspy"
 license: Apache-2.0
 version: 2.2.0

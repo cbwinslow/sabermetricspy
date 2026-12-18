@@ -5,7 +5,7 @@ description = "Fast, strongly-typed, dataframe-agnostic baseball sabermetrics ca
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
-authors = [{ name = "C. B. Winslow" }]
+authors = [{ name = "Blaine Winslow" }]
 keywords = [
   "baseball",
   "sabermetrics",
