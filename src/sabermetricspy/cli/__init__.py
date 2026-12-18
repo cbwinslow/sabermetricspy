@@ -90,6 +90,8 @@ def _cmd_constants(args: argparse.Namespace) -> int:
             print(exc, file=sys.stderr)
             return 1
         return 0
+    if args.constants_action == "build":
+        return _cmd_constants_build(args)
     from sabermetricspy.fetch import FetchError, update_constants
 
     try:
@@ -102,6 +104,42 @@ def _cmd_constants(args: argparse.Namespace) -> int:
         span = f"{min(seasons)}-{max(seasons)}" if seasons else "nothing new"
         print(f"  {name}: {len(seasons)} seasons fetched ({span})")
     return 0
+
+
+def _cmd_constants_build(args: argparse.Namespace) -> int:
+    from sabermetricspy.constants_build import BuildError, build_constants
+    from sabermetricspy.constants_build.sources import RETROSHEET_NOTICE
+
+    try:
+        report = build_constants(
+            args.dir,
+            seasons=args.seasons or None,
+            first_season=args.first_season,
+            through=args.through,
+            ref=args.ref,
+            jobs=args.jobs,
+            rebuild=args.rebuild,
+            keep_raw=args.keep_raw,
+        )
+    except BuildError as exc:
+        print(f"build failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"constants in {report.directory}")
+    print(f"  built: {_span(report.built)}")
+    if report.already_built:
+        print(f"  already built (kept): {_span(report.already_built)}")
+    if report.unavailable:
+        print(f"  not published yet: {_span(report.unavailable)}")
+    for season, season_notes in sorted(report.notes.items()):
+        for note in season_notes:
+            print(f"  note {season}: {note}")
+    print(f"  files: {', '.join(report.files) or 'none written'}")
+    print(RETROSHEET_NOTICE)
+    return 0
+
+
+def _span(seasons: list[int]) -> str:
+    return f"{len(seasons)} seasons ({min(seasons)}-{max(seasons)})" if seasons else "none"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -150,7 +188,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     p_const = sub.add_parser(
-        "constants", help="Fetch or locate the seasonal constants tables (ADR-0069)."
+        "constants",
+        help="Build, fetch or locate the seasonal constants tables (ADR-0069, ADR-0088).",
     )
     const_sub = p_const.add_subparsers(dest="constants_action", required=True)
     p_update = const_sub.add_parser(
@@ -160,6 +199,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_update.add_argument("--dir", default=None, help="Destination (default: the cache directory).")
     p_update.add_argument(
         "--first-season", type=int, default=1990, help="First season (default: 1990)."
+    )
+    p_build = const_sub.add_parser(
+        "build",
+        help="Compute the constants from open data (Retrosheet) to your cache; no FanGraphs numbers (ADR-0088).",
+    )
+    p_build.add_argument("--dir", default=None, help="Destination (default: the cache directory).")
+    p_build.add_argument(
+        "--seasons",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Seasons to build (default: the latest five).",
+    )
+    p_build.add_argument("--first-season", type=int, default=None, help="First season of a range.")
+    p_build.add_argument("--through", type=int, default=None, help="Last season of a range.")
+    p_build.add_argument(
+        "--ref",
+        default="official",
+        help="Mirror branch, tag or commit (pin a commit to repeat a build).",
+    )
+    p_build.add_argument("--jobs", type=int, default=None, help="Processes that parse event files.")
+    p_build.add_argument(
+        "--rebuild", action="store_true", help="Build seasons that are already built."
+    )
+    p_build.add_argument(
+        "--keep-raw", default=None, help="Keep the downloaded Retrosheet files in this folder."
     )
     const_sub.add_parser("path", help="Print the directory constants are read from.")
 

@@ -12,3 +12,9 @@ distributed with this package.
 
 The information used in tests and examples derived from Retrosheet event files was obtained free of charge from and is
 copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+
+`sabermetrics constants build` (ADR-0088) downloads Retrosheet event files and game logs from the Chadwick Baseball Bureau
+mirror (https://github.com/chadwickbureau/retrosheet) to the user's machine when the user runs it, and writes constants
+computed from them. No Retrosheet data is distributed with this package. The information used is obtained free of charge
+from and is copyrighted by Retrosheet; the same notice is in every file the command writes. The event files are read with
+`retrosheetpy` (GPL-3.0-or-later), an optional extra that the user installs.

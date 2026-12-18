@@ -41,7 +41,8 @@ pip install sabermetricspy        # or: uv add sabermetricspy
 
 Run the [zero-setup quickstart](examples/00_quickstart.py): it uses a small made-up table and needs no download.
 Plain rate statistics (AVG, OBP, SLG, OPS, ISO, BABIP) need only counts. Metrics that use seasonal constants (wOBA,
-wRC+, FIP, xFIP, SIERA) need a constants table; see [docs/CONSTANTS.md](docs/CONSTANTS.md).
+wRC+, FIP, xFIP, SIERA) need a constants table. One command builds it from open data (Retrosheet, no FanGraphs
+numbers), as the next section shows; [docs/CONSTANTS.md](docs/CONSTANTS.md) has the details and what is not covered.
 
 ## Quickstart (with constants)
 
@@ -50,8 +51,11 @@ import polars as pl
 import sabermetricspy as sp
 from sabermetricspy import Metric, MetricSuite, SeasonContext
 
-# Seasonal constants are not shipped: run `sabermetrics constants update` once (docs/CONSTANTS.md), or point at a Guts! table you saved.
-sp.use_guts("guts.csv")
+# Seasonal constants are not shipped. Build them once from Retrosheet (about 5 minutes for the latest five seasons):
+#     pip install "sabermetricspy[retrosheet]"
+#     sabermetrics constants build
+# The library then finds them in your cache directory. (docs/CONSTANTS.md also covers `constants update`, which fetches
+# FanGraphs' tables instead, and `sp.use_guts("guts.csv")` for a Guts! table you saved.)
 
 # 1. Compute specific metrics with full provenance.
 # One call uses one season's constants, so pass a single season's rows (several seasons raise an error).

@@ -49,7 +49,7 @@ dependencies = [
 pandas = ["pandas>=2.2.0"]
 pyarrow = ["pyarrow>=16.0.0"]
 duckdb = ["duckdb>=1.0.0"]
-retrosheet = ["retrosheetpy>=0.1.0", "chadwickpy>=0.4.0"]
+retrosheet = ["retrosheetpy>=2.1.0", "chadwickpy>=0.4.0"]
 all = ["sabermetricspy[pandas,pyarrow,duckdb,retrosheet]"]
 
 [project.urls]
