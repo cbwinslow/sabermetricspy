@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-18
+
 ### Added
 - `sabermetricspy.models.copula`: Gaussian and Clayton joint probability of two yes/no events and a fit of the dependence parameter (ADR-0087).
 - `PairedBootstrapResult.minimum_detectable_effect`: the smallest loss difference the comparison would usually detect, with `alpha` and `power` as inputs (ADR-0085).
