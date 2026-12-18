@@ -7,6 +7,7 @@ import pytest
 from scipy.stats import multivariate_normal, norm
 
 from sabermetricspy.models.copula import (
+    Family,
     bivariate_normal_cdf,
     cell_probabilities,
     fit_dependence,
@@ -19,7 +20,7 @@ def test_bivariate_normal_matches_scipy(rho: float) -> None:
     rng = np.random.default_rng(1)
     a, b = rng.normal(size=20), rng.normal(size=20)
     ref = [
-        multivariate_normal(mean=[0, 0], cov=[[1, rho], [rho, 1]]).cdf([x, y])
+        multivariate_normal(mean=[0, 0], cov=np.array([[1.0, rho], [rho, 1.0]])).cdf([x, y])  # pyright: ignore[reportArgumentType]
         for x, y in zip(a, b, strict=True)
     ]
     assert np.allclose(bivariate_normal_cdf(a, b, rho), ref, atol=1e-6)
@@ -28,7 +29,8 @@ def test_bivariate_normal_matches_scipy(rho: float) -> None:
 def test_zero_dependence_is_the_product_and_cells_sum_to_one() -> None:
     p, q = np.array([0.1, 0.5, 0.9]), np.array([0.3, 0.5, 0.2])
     assert np.allclose(joint_probability(p, q, 0.0), p * q)
-    for family, theta in (("gaussian", 0.4), ("clayton", 1.5), ("gaussian", -0.5)):
+    cases: list[tuple[Family, float]] = [("gaussian", 0.4), ("clayton", 1.5), ("gaussian", -0.5)]
+    for family, theta in cases:
         cells = cell_probabilities(p, q, theta, family)
         assert np.allclose(cells.sum(axis=1), 1.0) and (cells >= -1e-12).all()
 

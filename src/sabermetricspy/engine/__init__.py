@@ -23,7 +23,7 @@ from sabermetricspy.presets import SourceTranslator, get_source_translator
 from sabermetricspy.registry import REGISTRY, EvalContext, MetricSpec
 from sabermetricspy.schema import normalize_columns, to_polars_df
 from sabermetricspy.telemetry import profiled
-from sabermetricspy.types.context import SeasonContext
+from sabermetricspy.types.context import ConstantsNotFoundError, SeasonContext
 from sabermetricspy.types.enums import Metric, MetricSuite, ReferenceStatus
 
 
@@ -71,6 +71,29 @@ def _is_duckdb(nw_df: Any) -> bool:
 def _duckdb_to_polars(nw_df: Any) -> pl.DataFrame:
     """Read a DuckDB relation into memory once, as Polars via Arrow (ADR-0056)."""
     return cast(pl.DataFrame, pl.from_arrow(nw.to_native(nw_df).to_arrow_table()))
+
+
+class _MissingWeights:
+    """Stands in for the seasonal constants when no table is installed.
+
+    Reading any constant raises the original `ConstantsNotFoundError`, so metrics that need no constants
+    (AVG, OBP, SLG, OPS, ISO, BABIP and others) still work on a fresh install.
+    """
+
+    def __init__(self, error: ConstantsNotFoundError) -> None:
+        self._error = error
+
+    def __getattr__(self, name: str) -> Any:
+        raise self._error
+
+
+def _resolve_context_lazily(context: SeasonContext | None, season: int) -> SeasonContext:
+    """`resolve_context`, but a missing constants table only fails when a metric reads a constant."""
+    try:
+        return resolve_context(context, season=season)
+    except ConstantsNotFoundError as err:
+        base = context if context is not None else SeasonContext(season=season)
+        return base.model_copy(update={"weights": _MissingWeights(err)})
 
 
 class _ContextProbe:
@@ -323,7 +346,7 @@ def calculate(
     t_norm_1 = time.perf_counter_ns()
 
     inferred = context is None and season is None
-    resolved_ctx = resolve_context(
+    resolved_ctx = _resolve_context_lazily(
         context, season=_default_season(nw_df) if season is None else season
     )
     assert resolved_ctx.weights is not None

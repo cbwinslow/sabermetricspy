@@ -33,7 +33,17 @@ It integrates seamlessly with [`retrosheetpy`](https://github.com/cbwinslow/retr
 
 ---
 
-## Quickstart
+## Install and first run
+
+```text
+pip install sabermetricspy        # or: uv add sabermetricspy
+```
+
+Run the [zero-setup quickstart](examples/00_quickstart.py): it uses a small made-up table and needs no download.
+Plain rate statistics (AVG, OBP, SLG, OPS, ISO, BABIP) need only counts. Metrics that use seasonal constants (wOBA,
+wRC+, FIP, xFIP, SIERA) need a constants table; see [docs/CONSTANTS.md](docs/CONSTANTS.md).
+
+## Quickstart (with constants)
 
 ```python
 import polars as pl

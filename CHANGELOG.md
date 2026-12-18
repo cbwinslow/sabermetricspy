@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Design 
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-18
+
+### Fixed
+- Metrics that need no seasonal constants (AVG, OBP, SLG, OPS, ISO, BABIP and others) failed on a fresh install with `ConstantsNotFoundError`. A missing constants table now fails only when a metric reads a constant.
+
+### Added
+- `examples/00_quickstart.py`, a first run that needs no download; `CONTRIBUTING.md`, `SECURITY.md` and issue templates.
+
 ## [2.2.0] - 2026-12-18
 
 ### Added
